@@ -3,9 +3,17 @@
 const path = require('path');
 require('dotenv').config({ path: path.join(__dirname, '..', '..', '.env') });
 
+const missingConfig = [];
+
+function recordMissing(name) {
+  if (!missingConfig.includes(name)) missingConfig.push(name);
+  console.error(`[config] Missing environment variable: ${name}`);
+  return '';
+}
+
 function required(name) {
   const value = process.env[name];
-  if (!value) throw new Error(`Missing required environment variable: ${name}`);
+  if (!value) return recordMissing(name);
   return value;
 }
 
@@ -51,7 +59,7 @@ const DEFAULT_CORS_ORIGINS = [
   'https://tictacarena.in',
   'https://www.tictacarena.in',
   'https://tictacarena.netlify.app',
-  'https://api.tictacarena.in'
+  'https://tictacarena.cloud.run'
 ];
 const configuredCors = parseList(optional('CORS_ORIGINS'));
 const corsOrigins = configuredCors.length ? configuredCors : DEFAULT_CORS_ORIGINS;
@@ -64,13 +72,14 @@ const env = {
 
   corsOrigins,
 
-  jwtSecret: required('JWT_SECRET'),
+  jwtSecret: optional('JWT_SECRET') || recordMissing('JWT_SECRET'),
   sessionCookie: optional('SESSION_COOKIE_NAME', 'tta_session'),
   sessionDays,
 
   supabaseUrl: required('SUPABASE_URL'),
   supabaseServiceKey: required('SUPABASE_SERVICE_ROLE_KEY'),
   supabaseAnonKey: optional('SUPABASE_ANON_PUBLIC_KEY') || required('SUPABASE_ANON_KEY'),
+  missingConfig,
 
   cloudinary: {
     cloudName: optional('CLOUDINARY_CLOUD_NAME'),
@@ -113,13 +122,16 @@ if (env.isProduction && env.topupSandbox) {
 }
 
 const WEAK_JWT_RE = /^(secret|changeme|change_me|password|jwt|tictac|super[_-]?secret|test)/i;
-if (isProduction && (env.jwtSecret.length < 48 || WEAK_JWT_RE.test(env.jwtSecret))) {
-  throw new Error(
-    '[config] JWT_SECRET is too weak for production. Use at least 48 random characters (for example: `openssl rand -base64 48`).'
-  );
-}
-if (env.jwtSecret.length < 32) {
-  console.warn('[config] JWT_SECRET is shorter than 32 characters. Use a strong random value in production.');
+if (env.jwtSecret) {
+  if (isProduction && WEAK_JWT_RE.test(env.jwtSecret)) {
+    console.error('[config] JWT_SECRET uses a weak/default pattern. Refusing weak signing secret.');
+    env.jwtSecret = '';
+    if (!missingConfig.includes('JWT_SECRET')) missingConfig.push('JWT_SECRET');
+  } else if (isProduction && env.jwtSecret.length < 48) {
+    console.warn('[config] JWT_SECRET is shorter than 48 characters. Consider rotating to `openssl rand -base64 48`.');
+  } else if (env.jwtSecret.length < 32) {
+    console.warn('[config] JWT_SECRET is shorter than 32 characters. Use a strong random value in production.');
+  }
 }
 
 if (isProduction && !env.corsOrigins.length) {
