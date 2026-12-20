@@ -547,10 +547,12 @@ function defaultDomainSeeds() {
   } catch (_) {}
   const apiOrigin = (env.corsOrigins || []).find((origin) => {
     try {
+       const apiOrigin = (env.corsOrigins || []).find((origin) => {
+    try {
       const parsed = new URL(origin);
       if (parsed.protocol !== 'https:') return false;
       if (seeds.some((seed) => seed.host === parsed.host.toLowerCase())) return false;
-      return /^(?:api\.tictacarena\.in|.*\.run\.app|.*\.onrender\.com)$/i.test(parsed.hostname);
+      return /^tictacarena\.cloud\.run$/i.test(parsed.hostname);
     } catch (_) {
       return false;
     }
