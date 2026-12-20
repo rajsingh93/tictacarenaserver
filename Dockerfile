@@ -4,7 +4,7 @@ FROM node:22-alpine AS base
 WORKDIR /app
 
 ENV NODE_ENV=production \
-    PORT=8080 \
+    PORT=3000 \
     SERVE_FRONTEND=false
 
 COPY package.json package-lock.json* ./
@@ -17,6 +17,6 @@ COPY scripts ./scripts
 RUN chown -R node:node /app
 USER node
 
-EXPOSE 8080
+EXPOSE 3000
 
 CMD ["node", "src/server.js"]
