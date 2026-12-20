@@ -4,7 +4,6 @@ FROM node:22-alpine AS base
 WORKDIR /app
 
 ENV NODE_ENV=production \
-    PORT=3000 \
     SERVE_FRONTEND=false
 
 COPY package.json package-lock.json* ./
