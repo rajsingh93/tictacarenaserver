@@ -11,8 +11,6 @@ COPY package.json package-lock.json* ./
 RUN npm ci --omit=dev && npm cache clean --force
 
 COPY src ./src
-COPY db ./db
-COPY scripts ./scripts
 
 RUN chown -R node:node /app
 USER node
