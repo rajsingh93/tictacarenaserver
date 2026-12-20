@@ -20,6 +20,11 @@ const io = createSocketServer(server);
 app.set('io', io);
 
 const HOST = process.env.HOST || '0.0.0.0';
+const rawEnvPort = Number(process.env.PORT);
+const PORT =
+  Number.isInteger(rawEnvPort) && rawEnvPort > 0 && rawEnvPort < 65536
+    ? rawEnvPort
+    : (env.port || 3000);
 
 function lanAddresses() {
   const found = [];
@@ -34,9 +39,16 @@ function lanAddresses() {
 server.keepAliveTimeout = 65000;
 server.headersTimeout = 66000;
 
-server.listen(env.port, HOST, () => {
+server.on('error', (error) => {
+  console.error(`[server] Failed to bind ${HOST}:${PORT}:`, error.message);
+  process.exit(1);
+});
+
+server.listen(PORT, HOST, () => {
   startEventLoopMonitor();
-  settingsService.game().catch(() => {});
+  if (env.supabaseUrl && env.supabaseServiceKey) {
+    settingsService.game().catch(() => {});
+  }
 
   if (env.runBackgroundJobs) {
     jobTimer = setInterval(() => {
@@ -76,11 +88,11 @@ server.listen(env.port, HOST, () => {
   } else {
     console.log('Ephemeral cleanup: disabled (RUN_CLEANUP_JOBS=false)');
   }
-  console.log(`TicTacArena running at ${env.siteUrl} (port ${env.port})`);
-  console.log(`Listening on ${HOST}:${env.port}`);
+  console.log(`TicTacArena running at ${env.siteUrl} (port ${PORT})`);
+  console.log(`Listening on ${HOST}:${PORT}`);
   if (!env.isProduction && HOST === '0.0.0.0') {
     for (const address of lanAddresses()) {
-      console.log(`  LAN: http://${address}:${env.port}`);
+      console.log(`  LAN: http://${address}:${PORT}`);
     }
   }
   console.log(`Environment: ${env.nodeEnv}`);
