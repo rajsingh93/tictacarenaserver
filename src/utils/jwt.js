@@ -7,10 +7,16 @@ const { ApiError } = require('./ApiError');
 const ALGORITHM = 'HS256';
 
 function sign(payload, expiresIn) {
+  if (!env.jwtSecret) {
+    throw new ApiError(503, 'AUTH_UNAVAILABLE', 'Server signing secret is not configured');
+  }
   return jwt.sign(payload, env.jwtSecret, { expiresIn, algorithm: ALGORITHM });
 }
 
 function verify(token) {
+  if (!env.jwtSecret) {
+    throw new ApiError(503, 'AUTH_UNAVAILABLE', 'Server signing secret is not configured');
+  }
   try {
     return jwt.verify(token, env.jwtSecret, { algorithms: [ALGORITHM] });
   } catch (error) {
