@@ -6,7 +6,7 @@ const TRUSTED_HOSTS = new Set([
   'tictacarena.in',
   'www.tictacarena.in',
   'tictacarena.netlify.app',
-  'api.tictacarena.in'
+  'tictacarena.cloud.run'
 ]);
 
 const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '::1', '[::1]']);
